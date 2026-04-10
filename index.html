@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Tienda PRO MAX</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{font-family:Arial;background:#fff0f5;margin:0;padding:10px}
+.header{display:flex;align-items:center;background:#c2185b;color:white;padding:10px}
+.logo{width:45px;height:45px;border-radius:50%;margin-right:10px}
+
+input,button{padding:8px;margin:5px}
+.card{background:white;margin:10px;padding:10px;border-radius:10px}
+
+.abc{position:fixed;bottom:0;width:100%;background:#c2185b;display:flex;flex-wrap:wrap;justify-content:center}
+.abc span{color:white;margin:3px;font-size:12px;cursor:pointer}
+
+.modal{position:fixed;top:0;left:0;width:100%;height:100%;display:none;background:rgba(0,0,0,.6);justify-content:center;align-items:center}
+.modal-content{background:white;padding:15px;border-radius:10px;width:90%;max-height:80%;overflow:auto}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<h2>Tienda PRO MAX</h2>
+</div>
+
+<input id="nombre" placeholder="Nombre">
+<input id="deuda" type="number" placeholder="Deuda">
+<button onclick="agregar()">Agregar</button>
+
+<input id="busqueda" placeholder="Buscar" oninput="mostrar()">
+
+<div id="lista"></div>
+<div class="abc" id="abc"></div>
+
+<div class="modal" id="modal">
+<div class="modal-content">
+<div id="guardados"></div>
+<button onclick="cerrar()">Cerrar</button>
+</div>
+</div>
+
+<script>
+let clientes = JSON.parse(localStorage.getItem("clientes")) || [];
+
+const nombre = document.getElementById("nombre");
+const deuda = document.getElementById("deuda");
+const lista = document.getElementById("lista");
+const abc = document.getElementById("abc");
+const modal = document.getElementById("modal");
+const guardados = document.getElementById("guardados");
+const busqueda = document.getElementById("busqueda");
+
+function save(){
+localStorage.setItem("clientes", JSON.stringify(clientes));
+}
+
+function fecha(){
+return new Date().toLocaleString();
+}
+
+function id(){
+return Date.now().toString();
+}
+
+"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(l=>{
+let s=document.createElement("span");
+s.textContent=l;
+s.onclick=()=>filtrar(l);
+abc.appendChild(s);
+});
+
+function agregar(){
+if(!nombre.value || !deuda.value) return;
+
+let existente = clientes.find(c => c.n.toLowerCase() === nombre.value.toLowerCase());
+
+if(existente){
+let d = +deuda.value;
+existente.t += d;
+existente.r += d;
+existente.mov.push({t:"deuda", m:d, f:fecha()});
+}else{
+clientes.push({
+id:id(),
+n:nombre.value,
+t:+deuda.value,
+a:0,
+r:+deuda.value,
+mov:[{t:"deuda",m:+deuda.value,f:fecha()}]
+});
+}
+
+save();
+mostrar();
+}
+
+function mostrar(){
+lista.innerHTML="";
+
+let f = busqueda.value.toLowerCase();
+let filtrados = clientes.filter(c => c.n.toLowerCase().includes(f));
+
+filtrados.forEach(c=>{
+lista.innerHTML+=`
+<div class="card">
+<b>${c.n}</b><br>
+Total: $${c.t}<br>
+Abonado: $${c.a}<br>
+Falta: $${c.r}<br>
+
+<input id="a${c.id}" type="number" placeholder="Abono">
+<button onclick="abonar('${c.id}')">Abonar</button>
+
+<input id="d${c.id}" type="number" placeholder="Deuda">
+<button onclick="masDeuda('${c.id}')">Más deuda</button>
+
+<button onclick="historial('${c.id}')">Historial</button>
+<button onclick="borrar('${c.id}')">Borrar</button>
+</div>`;
+});
+}
+
+function abonar(id){
+let v = +document.getElementById("a"+id).value;
+if(!v) return;
+
+let c = clientes.find(x=>x.id==id);
+c.a += v;
+c.r -= v;
+c.mov.push({t:"abono",m:v,f:fecha()});
+
+save();
+mostrar();
+}
+
+function masDeuda(id){
+let v = +document.getElementById("d"+id).value;
+if(!v) return;
+
+let c = clientes.find(x=>x.id==id);
+c.t += v;
+c.r += v;
+c.mov.push({t:"deuda",m:v,f:fecha()});
+
+save();
+mostrar();
+}
+
+function borrar(id){
+clientes = clientes.filter(x=>x.id!=id);
+save();
+mostrar();
+}
+
+function historial(id){
+let c = clientes.find(x=>x.id==id);
+
+let html = `<h3>${c.n}</h3>`;
+c.mov.forEach(m=>{
+html += `<p>${m.t} $${m.m}<br>${m.f}</p>`;
+});
+
+modal.style.display="flex";
+guardados.innerHTML = html;
+}
+
+function filtrar(l){
+lista.innerHTML="";
+clientes.filter(c=>c.n.startsWith(l)).forEach(c=>{
+lista.innerHTML += `<div class="card">${c.n} - $${c.r}</div>`;
+});
+}
+
+function cerrar(){
+modal.style.display="none";
+}
+
+mostrar();
+</script>
+
+</body>
+</html>
